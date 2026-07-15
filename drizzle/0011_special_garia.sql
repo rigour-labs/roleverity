@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "company_facts_company_kind_source_idx" ON "company_facts" USING btree ("company_id","kind","source_url");

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "northstar-job-search",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-07-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["17 */6 * * *"] },
+  "vars": {
+    "DEPLOYMENT_TARGET": "cloud",
+    "DATABASE_DRIVER": "neon",
+    "AI_PROVIDER": "cloudflare",
+    "DOCUMENT_STORE": "none",
+    "NOTIFICATION_PROVIDER": "in_app",
+    "MONTHLY_AI_BUDGET_CENTS": "0",
+    "DAILY_AI_ACTION_LIMIT": "5"
+  }
+}

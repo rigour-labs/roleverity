@@ -1,0 +1,1 @@
+ALTER TABLE "job_sources" ALTER COLUMN "approval_status" SET DEFAULT 'proposed';

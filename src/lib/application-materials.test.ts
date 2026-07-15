@@ -1,0 +1,4 @@
+import {describe,expect,it} from "vitest";
+import {packetApprovalBlockers} from "./application-materials";
+const packet={resumeSummary:"Verified engineering leadership experience.",coverLetter:"I am applying using verified evidence only.",outreachNote:"Interested in discussing the role.",unsupportedClaims:[] as string[]};
+describe("application material approval",()=>{it("requires verified evidence references",()=>expect(packetApprovalBlockers(packet,[])).toContain("No verified evidence is attached to this packet."));it("blocks every model-reported unsupported claim",()=>expect(packetApprovalBlockers({...packet,unsupportedClaims:["Increased revenue by 50%"]},["evidence-1"])).toContain("Unsupported claim: Increased revenue by 50%"));it("allows a complete packet with verified evidence",()=>expect(packetApprovalBlockers(packet,["evidence-1"])).toEqual([]));});

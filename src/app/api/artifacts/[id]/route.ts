@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { currentAccount,updateApplicationArtifact } from "@/lib/repository";
+const schema=z.object({content:z.unknown().optional(),status:z.enum(["draft","approved","rejected"]).optional()}).refine(value=>value.content!==undefined||value.status!==undefined);
+export async function PATCH(request:Request,context:RouteContext<"/api/artifacts/[id]">){try{if(!await currentAccount())return NextResponse.json({error:"Authentication required."},{status:401});const {id}=await context.params;const artifact=await updateApplicationArtifact(id,schema.parse(await request.json()));if(!artifact)return NextResponse.json({error:"Artifact not found."},{status:404});return NextResponse.json({artifact});}catch(error){if(error instanceof z.ZodError)return NextResponse.json({error:"The packet content is incomplete."},{status:400});return NextResponse.json({error:error instanceof Error?error.message:"The packet was not updated."},{status:409});}}

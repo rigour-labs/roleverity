@@ -1,0 +1,134 @@
+name: ai-job-search
+
+x-app-environment: &app-environment
+  DEPLOYMENT_TARGET: local
+  DATABASE_DRIVER: postgres
+  DATABASE_URL: postgres://northstar:northstar@postgres:5432/northstar
+  AI_PROVIDER: ollama
+  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+  DOCUMENT_STORE: filesystem
+  LOCAL_DATA_DIR: /app/.data
+  NOTIFICATION_PROVIDER: in_app
+  MONTHLY_AI_BUDGET_CENTS: "0"
+  DAILY_AI_ACTION_LIMIT: "10"
+  APP_ORIGIN: http://127.0.0.1:1150
+  CLERK_AUTHORIZED_PARTIES: http://127.0.0.1:1150,http://localhost:1150
+  CLERK_PLAN_PRIORITY: ${CLERK_PLAN_PRIORITY:-}
+  CLERK_FEATURE_SLUGS: ${CLERK_FEATURE_SLUGS:-}
+  CLERK_AI_FEATURE_SLUG: ${CLERK_AI_FEATURE_SLUG:-}
+  NEXT_TELEMETRY_DISABLED: "1"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: northstar
+      POSTGRES_USER: northstar
+      POSTGRES_PASSWORD: northstar
+    ports:
+      - "127.0.0.1:1151:5432"
+    volumes:
+      - northstar-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U northstar -d northstar"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.11.4
+    ports:
+      - "127.0.0.1:1154:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.28
+    ports:
+      - "127.0.0.1:1152:8025"
+      - "127.0.0.1:1153:1025"
+    restart: unless-stopped
+
+  app:
+    image: ai-job-search-dev:local
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: sh -c "sh scripts/sync-container-deps.sh && npm run migrate && npm run dev:container"
+    environment: *app-environment
+    env_file:
+      - path: .env.local
+        required: false
+    ports:
+      - "127.0.0.1:1150:1150"
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - next-cache:/app/.next
+      - ./.data:/app/.data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:1150/api/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    image: ai-job-search-dev:local
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: npm run worker
+    environment: *app-environment
+    env_file:
+      - path: .env.local
+        required: false
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - ./.data:/app/.data
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  verify:
+    image: ai-job-search-dev:local
+    profiles: ["tools"]
+    environment: *app-environment
+    env_file:
+      - path: .env.local
+        required: false
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+      - verify-cache:/app/.next
+    command: sh -c "sh scripts/sync-container-deps.sh && npm run verify"
+
+volumes:
+  northstar-postgres:
+    external: true
+    name: ai-job-search_northstar-postgres
+  ollama-data:
+    external: true
+    name: northstar-ollama-data
+  node-modules:
+    name: ai-job-search-node-modules
+  next-cache:
+    name: ai-job-search-next-cache
+  verify-cache:
+    name: ai-job-search-verify-cache

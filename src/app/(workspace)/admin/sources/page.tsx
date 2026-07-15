@@ -1,0 +1,6 @@
+import { AdminSourceManager } from "@/components/admin-source-manager";
+import { AdminDiscoveryHealth } from "@/components/admin-discovery-health";
+import { getPlatformStats } from "@/lib/repository";
+
+export const dynamic="force-dynamic";
+export default async function AdminSourcesPage(){const stats=await getPlatformStats();const enabled=stats.sourceRecords.filter(source=>source.enabled&&source.approvalStatus==="approved").length;return <div className="page"><div className="page-header"><div><div className="eyebrow">Opportunity intelligence</div><h1>Discovery coverage</h1><p className="lede">Built-in ATS policies activate ordinary official boards immediately. Use this control plane to extend coverage, review exceptional sources, and manage health—not to bootstrap every candidate search manually.</p></div></div><AdminDiscoveryHealth enabledSources={enabled} deadLetters={stats.deadLetters}/><section className="card card-pad settings-section"><div className="section-head"><div><div className="card-title">Built-in connectors and reviewed exceptions</div><div className="card-subtitle">Greenhouse, Lever, and Ashby use fixed endpoint policies. Generic pages, unusual APIs, credentials, and licensed sources remain inactive until reviewed.</div></div></div><AdminSourceManager sources={stats.sourceRecords} proposals={stats.proposalRecords}/></section></div>}
